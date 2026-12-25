@@ -1,0 +1,13 @@
+# Include only runtime files. Keep the Git history and project data off the builder.
+**
+!Dockerfile
+!.dockerignore
+!index.html
+!server.py
+!workflow.py
+!engine.py
+!pipeline.py
+!provider.py
+!quality.py
+!retrieval.py
+!privacy.py

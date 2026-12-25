@@ -1,0 +1,42 @@
+name: Test
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -B -m unittest discover -v
+      - run: docker compose config --quiet
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify first boot and storage across recreation
+        run: |
+          docker compose up --build -d --wait --wait-timeout 120
+          docker compose exec -T briefline python -c "import os; assert os.getuid() != 0; open('/state/db/ci-marker','x').close()"
+          docker compose up --force-recreate -d --wait --wait-timeout 120
+          docker compose exec -T briefline python -c "import os; assert os.path.exists('/state/db/ci-marker')"
+          curl --fail --silent http://127.0.0.1:8765/api/me > /dev/null
+      - name: Stop isolated test instance
+        if: always()
+        run: docker compose down
